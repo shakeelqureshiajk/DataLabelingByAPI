@@ -86,7 +86,7 @@ OUTPUT_DIR = "organized_dataset"      # Main output directory
 IMAGES_DIR = "images"                # Subdirectory for all images
 OUTPUT_CSV = "complete_dataset.csv"   # Single CSV with all results
 PROCESSED_LOG = "processed_files.txt" # Log of already processed files
-BATCH_SIZE = 5                      # Number of images to process per API request
+BATCH_SIZE = 7                      # Number of images to process per API request
 SLEEP_BETWEEN_REQUESTS = 0.5           # Seconds to wait between requests
 MAX_RETRIES = 3                      # Maximum number of retries for failed batches
 
@@ -202,61 +202,61 @@ def process_json_file(json_file_path, output_base_dir, csv_writer, global_counte
     for batch_start in range(0, len(base64_images), BATCH_SIZE):
         batch_end = min(batch_start + BATCH_SIZE, len(base64_images))
         batch_images = base64_images[batch_start:batch_end]
-        
+
         print(f"  Processing batch {batch_start//BATCH_SIZE + 1}: images {batch_start+1}-{batch_end}")
-        
+
         # Get labels for this batch
         labels = solve_captcha_batch(batch_images)
-        
+
         # Process each image in the batch
         for i, (base64_img, label) in enumerate(zip(batch_images, labels)):
             global_counter += 1
             local_idx = batch_start + i + 1
-            
+
             if not label:
                 label = "unlabeled"
-            
+
             # Determine file path based on organization preference
             if ORGANIZE_BY_TARGET and CREATE_TARGET_FOLDERS:
                 # Create target-specific folder
                 target_dir = os.path.join(output_base_dir, IMAGES_DIR, f"target_{label}")
                 os.makedirs(target_dir, exist_ok=True)
-                
+
                 # Generate unique filename
                 counter = label_counts.get(label, 0)
                 filename = f"{label}_{counter}.png" if counter > 0 else f"{label}.png"
                 filepath = os.path.join(target_dir, filename)
                 label_counts[label] = counter + 1
-                
+
             else:
                 # Keep all images in one folder
                 images_dir = os.path.join(output_base_dir, IMAGES_DIR)
                 os.makedirs(images_dir, exist_ok=True)
-                
+
                 if USE_LABEL_AS_FILENAME:
                     counter = label_counts.get(label, 0)
                     filename = f"{label}_{counter}.png" if counter > 0 else f"{label}.png"
                     label_counts[label] = counter + 1
                 else:
                     filename = f"image_{global_counter:04d}.png"
-                
+
                 filepath = os.path.join(images_dir, filename)
-            
+
             # Save image
             if save_base64_image(base64_img, filepath):
                 print(f"    [{global_counter}] Saved {filepath} (label: {label})")
-                
+
                 # Write to CSV
                 relative_path = os.path.relpath(filepath, output_base_dir)
                 csv_writer.write(f"{global_counter},{label},{relative_path},{local_idx}\n")
             else:
                 print(f"    [{global_counter}] Failed to save image")
-        
+
         # Wait between batches
         if batch_end < len(base64_images):
             time.sleep(SLEEP_BETWEEN_REQUESTS)
-    
-    return global_counter
+
+    return global_counter, label_counts
 
 def main():
     # Create output directory
