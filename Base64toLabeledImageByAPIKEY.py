@@ -183,7 +183,7 @@ def save_base64_image(base64_str, filepath):
         print(f"Failed to save image {filepath}: {e}")
         return False
 
-def process_json_file(json_file_path, output_base_dir, csv_writer, global_counter):
+def process_json_file(json_file_path, output_base_dir, csv_writer, global_counter, label_counts):
     """Process a single JSON file"""
     print(f"\nProcessing: {json_file_path}")
     
@@ -193,12 +193,11 @@ def process_json_file(json_file_path, output_base_dir, csv_writer, global_counte
     
     if not base64_images:
         print(f"No images found in {json_file_path}")
-        return global_counter
+        return global_counter, label_counts
     
     print(f"Found {len(base64_images)} images")
     
     # Process images in batches
-    label_counts = {}
     
     for batch_start in range(0, len(base64_images), BATCH_SIZE):
         batch_end = min(batch_start + BATCH_SIZE, len(base64_images))
@@ -285,6 +284,9 @@ def main():
     # Get starting global index
     global_counter = get_next_global_index() - 1  # -1 because we increment before using
     
+    # Initialize persistent label counter
+    label_counts = {}
+    
     # Process new files
     csv_path = os.path.join(OUTPUT_DIR, OUTPUT_CSV)
     mode = "a" if os.path.exists(csv_path) else "w"
@@ -295,7 +297,7 @@ def main():
             csv_file.write("global_index,target_label,image_path,index_on_webpage\n")
         
         for json_file in new_json_files:
-            global_counter = process_json_file(json_file, OUTPUT_DIR, csv_file, global_counter)
+            global_counter, label_counts = process_json_file(json_file, OUTPUT_DIR, csv_file, global_counter, label_counts)
             save_processed_file(json_file)
     
     print(f"\nIncremental processing complete!")
