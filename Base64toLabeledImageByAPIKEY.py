@@ -79,7 +79,7 @@ import pandas as pd
 from pathlib import Path
 
 # === USER: Set these variables ===
-API_KEY = "techbize2-a20f199a-0c61-1d06-91d6-dbce24500153"  # <-- Replace with your NoCaptchaAI API key
+API_KEY = "techbize1-958732dd-14ca-9c2a-70a2-43bc221b78ba"  # <-- Replace with your NoCaptchaAI API key
 JSON_FOLDER = "jsonFolder"           # Folder containing JSON files
 JSON_PATTERN = "*.json"              # Pattern to match JSON files
 OUTPUT_DIR = "organized_dataset"      # Main output directory
@@ -216,30 +216,49 @@ def process_json_file(json_file_path, output_base_dir, csv_writer, global_counte
             if not label:
                 label = "unlabeled"
 
-            # Determine file path based on organization preference
+
+            # --- Robust filename logic for repeated labels ---
+            def get_next_filename(target_dir, label):
+                # Only keep first 3 digits for label (if label is longer)
+                base_label = str(label)[:3]
+                # List all files in the target directory
+                if not os.path.exists(target_dir):
+                    return f"{base_label}.png"
+                existing_files = os.listdir(target_dir)
+                # Find all files matching the pattern: 123.png, 123_2.png, 123_3.png, etc.
+                suffixes = [1]  # 1 means the base file (no suffix)
+                for fname in existing_files:
+                    if fname.startswith(base_label):
+                        if fname == f"{base_label}.png":
+                            suffixes.append(1)
+                        else:
+                            parts = fname.split("_")
+                            if len(parts) == 2 and parts[1].endswith(".png"):
+                                try:
+                                    num = int(parts[1][:-4])
+                                    suffixes.append(num)
+                                except:
+                                    pass
+                # Next available suffix
+                next_suffix = max(suffixes) + 1 if len(suffixes) > 1 else 2
+                # If base file does not exist, use it
+                if f"{base_label}.png" not in existing_files:
+                    return f"{base_label}.png"
+                # Otherwise, use next available suffix
+                return f"{base_label}_{next_suffix}.png"
+
             if ORGANIZE_BY_TARGET and CREATE_TARGET_FOLDERS:
-                # Create target-specific folder
                 target_dir = os.path.join(output_base_dir, IMAGES_DIR, f"target_{label}")
                 os.makedirs(target_dir, exist_ok=True)
-
-                # Generate unique filename
-                counter = label_counts.get(label, 0)
-                filename = f"{label}_{counter}.png" if counter > 0 else f"{label}.png"
+                filename = get_next_filename(target_dir, label)
                 filepath = os.path.join(target_dir, filename)
-                label_counts[label] = counter + 1
-
             else:
-                # Keep all images in one folder
                 images_dir = os.path.join(output_base_dir, IMAGES_DIR)
                 os.makedirs(images_dir, exist_ok=True)
-
                 if USE_LABEL_AS_FILENAME:
-                    counter = label_counts.get(label, 0)
-                    filename = f"{label}_{counter}.png" if counter > 0 else f"{label}.png"
-                    label_counts[label] = counter + 1
+                    filename = get_next_filename(images_dir, label)
                 else:
                     filename = f"image_{global_counter:04d}.png"
-
                 filepath = os.path.join(images_dir, filename)
 
             # Save image
@@ -282,20 +301,27 @@ def main():
         print(f"  - {f}")
     
     # Get starting global index
-    global_counter = get_next_global_index() - 1  # -1 because we increment before using
+    global_counter = get_next_global_index()
     
     # Initialize persistent label counter
     label_counts = {}
     
     # Process new files
     csv_path = os.path.join(OUTPUT_DIR, OUTPUT_CSV)
-    mode = "a" if os.path.exists(csv_path) else "w"
-    
-    with open(csv_path, mode, encoding="utf-8") as csv_file:
-        # Write header only if creating new file
-        if mode == "w":
-            csv_file.write("global_index,target_label,image_path,index_on_webpage\n")
-        
+    # Always append to CSV, but check for header and only write it if missing
+    header = "global_index,target_label,image_path,index_on_webpage\n"
+    file_exists = os.path.exists(csv_path)
+    write_header = True
+    if file_exists:
+        with open(csv_path, 'r', encoding='utf-8') as f:
+            first_line = f.readline()
+            if first_line.strip() == header.strip():
+                write_header = False
+
+    with open(csv_path, "a", encoding="utf-8") as csv_file:
+        if write_header:
+            csv_file.write(header)
+
         for json_file in new_json_files:
             global_counter, label_counts = process_json_file(json_file, OUTPUT_DIR, csv_file, global_counter, label_counts)
             save_processed_file(json_file)
