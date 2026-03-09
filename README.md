@@ -1,7 +1,7 @@
 # DataLabelingByAPI
 # Base64 Image Labeling by OCR
 
-This project provides a comprehensive solution for processing base64-encoded captcha images from JSON files, performing OCR recognition using NoCaptchaAI API, and organizing the results into a structured dataset perfect for machine learning training.
+This project provides a comprehensive solution for processing base64-encoded captcha images from JSON files, performing OCR recognition using  API, and organizing the results into a structured dataset perfect for machine learning training.
 
 ## 🎯 Main Features
 
@@ -17,7 +17,7 @@ This project provides a comprehensive solution for processing base64-encoded cap
 - Python 3.7+
 - `requests` library
 - `pandas` library
-- Valid NoCaptchaAI API key
+- Valid  API key
 
 ## 🚀 Quick Start
 
@@ -27,7 +27,7 @@ This project provides a comprehensive solution for processing base64-encoded cap
 pip install requests pandas
 
 # Update API key in Base64toLabeledImage.py
-# Replace "YOUR_API_KEY" with your actual NoCaptchaAI API key
+# Replace "YOUR_API_KEY" with your actual  API key
 ```
 
 ### 2. Prepare Your Data
@@ -153,7 +153,7 @@ python Base64toLabeledImage.py
 ### Common Issues
 
 **API Key Error:**
-- Ensure your NoCaptchaAI API key is valid and has sufficient credits
+- Ensure your  API key is valid and has sufficient credits
 - Check the API key format in the script
 
 **Import Errors:**
