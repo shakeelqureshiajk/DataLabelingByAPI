@@ -19,7 +19,7 @@ This project provides a comprehensive solution for processing base64-encoded cap
 - `pandas` library
 - Valid  API key
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Setup
 ```bash
